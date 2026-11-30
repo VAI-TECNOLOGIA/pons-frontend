@@ -4184,6 +4184,9 @@ export function VendaParcelas({ vendaId, podeConfirmar, rateioCompleto, onAltero
  <div className="text-xs text-secondary">
  Comissão cheia {br(a.comissaoCheia)} ({pct(a.percentualCheio)}%) − nota fiscal {br(a.valorNF)} = {br(a.baseLiquida)} × {pct(a.splitCorretorPct)}% do corretor = {br(a.parteCorretor)}{a.descontoMarketing > 0 ? ` − marketing ${br(a.descontoMarketing)}` : ''} = {br(a.deixaDeReceber)}.
  </div>
+ {a.recebido != null && <div className="text-xs text-secondary" style={{ marginTop: 4 }}>
+ Esse valor é desconto ao comprador no contrato: a construtora paga ao Grupo Pons {br(a.recebido)} (comissão cheia − {br(a.deixaDeReceber)}). Lance como comissão da venda o valor que a construtora paga; a divisão abaixo sai sobre a comissão cheia.
+ </div>}
  </div>
  );
  })()}
