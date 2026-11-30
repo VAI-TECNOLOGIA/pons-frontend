@@ -276,8 +276,31 @@ export function EditarNegociacaoModal({ venda, onClose, onSaved }: { venda: any;
       ? f.mensaisDetalhe.map((x: any) => ({ qtd: String(x.qtd ?? ''), valor: m(x.valor), venc: x.inicio || '' }))
       : [{ qtd: '', valor: '', venc: '' }],
   );
-  const [reforcosPorFaixa, setReforcosPorFaixa] = useState(false);
-  const [faixasReforcos, setFaixasReforcos] = useState<{ qtd: string; valor: string; venc: string; posChaves?: boolean }[]>([{ qtd: '', valor: '', venc: '' }]);
+  // Reforços gravados um a um (faixas ou parcelados no cadastro): abre com eles em
+  // faixas. Antes abria zerado e a soma não fechava o VGV, então nada salvava
+  // (Gláucia 28/11, venda Kansas City 907). Junta os consecutivos de mesmo valor
+  // cujas datas seguem a periodicidade; o resto vira faixa de 1.
+  const faixasReforcosGravadas = (() => {
+    const det = Array.isArray(f.anuaisDetalhe) ? f.anuaisDetalhe.filter(Boolean) : [];
+    if (!det.length) return null;
+    const passo = passoReforco(f.anuaisPeriodicidade);
+    const out: { qtd: string; valor: string; venc: string; posChaves?: boolean; _n: number; _v: number }[] = [];
+    for (const p of det) {
+      const v = Number(p.valor) || 0;
+      const venc = String(p.vencimento || '').slice(0, 10);
+      const pos = !!p.posChaves;
+      const last = out[out.length - 1];
+      const esperado = last && last.venc ? somaMesesISO(last.venc, last._n * passo) : '';
+      if (last && last._v === v && !!last.posChaves === pos && ((!last.venc && !venc) || (venc && venc === esperado))) {
+        last._n += 1; last.qtd = String(last._n);
+      } else {
+        out.push({ qtd: '1', valor: m(v), venc, ...(pos ? { posChaves: true } : {}), _n: 1, _v: v });
+      }
+    }
+    return out.map(({ _n, _v, ...x }) => x);
+  })();
+  const [reforcosPorFaixa, setReforcosPorFaixa] = useState(!!faixasReforcosGravadas);
+  const [faixasReforcos, setFaixasReforcos] = useState<{ qtd: string; valor: string; venc: string; posChaves?: boolean }[]>(faixasReforcosGravadas || [{ qtd: '', valor: '', venc: '' }]);
   const [chaves, setChaves] = useState(m(f.chavesValor));
   const [permuta, setPermuta] = useState(m(f.permutaValor));
   // Parte paga FORA do parcelamento (financiamento / direto com a construtora). Precisa
@@ -441,11 +464,10 @@ export function EditarNegociacaoModal({ venda, onClose, onSaved }: { venda: any;
         const qtd = Number(fx.qtd) || 0;
         const valor = parseMoedaBR(fx.valor) || 0;
         if (qtd <= 0) continue;
-        const base = fx.venc ? new Date(fx.venc + 'T00:00:00') : null;
+        // Mesma soma de meses da leitura (31/01 + 1 = 28/02): reabrir e salvar não mexe nas datas.
+        const base = /^\d{4}-\d{2}-\d{2}$/.test(fx.venc || '') ? fx.venc : '';
         for (let i = 0; i < qtd; i++) {
-          let venc: string | null = null;
-          if (base && !isNaN(base.getTime())) { const d = new Date(base); d.setMonth(d.getMonth() + i * passo); venc = d.toISOString().slice(0, 10); }
-          out.push({ valor, vencimento: venc, ...(fx.posChaves ? { posChaves: true } : {}) });
+          out.push({ valor, vencimento: base ? somaMesesISO(base, i * passo) : null, ...(fx.posChaves ? { posChaves: true } : {}) });
         }
       }
       return out;
