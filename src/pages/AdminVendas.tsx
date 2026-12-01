@@ -91,6 +91,23 @@ export default function AdminVendas() {
     }
   };
 
+  // Distrato na construtora (Gláucia 01/12): venda paga que caiu depois, direto com a
+  // construtora. Continua nos relatórios; a unidade fica livre para venda nova.
+  const distratoConstrutora = async (v: any, desfazer = false) => {
+    const ok = await confirm(desfazer
+      ? { title: 'Desfazer o distrato na construtora?', message: 'A unidade volta a ficar ocupada por esta venda. Fica registrado no histórico.', confirmText: 'Desfazer distrato', cancelText: 'Voltar' }
+      : { title: `Distrato na construtora: ${v.clienteNome || 'cliente'}`, message: 'Use quando o cliente desistiu direto com a construtora depois da venda. A venda continua como está nos relatórios e na comissão, e a unidade fica livre para uma venda nova. Fica registrado no histórico.', confirmText: 'Registrar distrato', cancelText: 'Voltar' });
+    if (!ok) return;
+    try {
+      await Api.vendaDistratoConstrutora(v.id, { desfazer });
+      toast.success(desfazer ? 'Distrato desfeito.' : `Distrato registrado. A unidade ${v.unidade || ''} está livre para venda nova.`);
+      setSelId(null);
+      reload();
+    } catch (err: any) {
+      toast.error('Erro: ' + (err?.message || 'falha'));
+    }
+  };
+
   if (loading) return <Shell><LoadingBlock /></Shell>;
   if (error) return <Shell><ErrorBlock error={error} /></Shell>;
 
@@ -360,6 +377,11 @@ export default function AdminVendas() {
                 <button className="btn btn--secondary" onClick={() => setEditNeg(sel)} title="Valor da venda, entrada, parcelas (fica no histórico)">
                   Editar negociação
                 </button>
+              )}
+              {podeCancelarVenda && sel.status !== 'CANCELADO' && (
+                sel.distratoConstrutoraEm
+                  ? <button className="btn btn--ghost" onClick={() => distratoConstrutora(sel, true)} title="A unidade volta a ficar ocupada por esta venda">Desfazer distrato</button>
+                  : <button className="btn btn--ghost" onClick={() => distratoConstrutora(sel)} title="O cliente desistiu direto com a construtora: a venda continua nos relatórios e a unidade fica livre">Distrato na construtora</button>
               )}
               {podeCancelarVenda && sel.status !== 'CANCELADO' && (
                 <button className="btn btn--ghost" style={{ color: 'var(--color-danger, #e5484d)' }} onClick={() => cancelarVenda(sel)} title="Vai para Cancelado, fica no histórico e pode ser reaberta">

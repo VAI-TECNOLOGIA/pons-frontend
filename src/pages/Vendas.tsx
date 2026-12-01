@@ -1199,6 +1199,23 @@ export default function Vendas() {
    }
  };
 
+ // Distrato na construtora (Gláucia 01/12): venda paga que caiu depois, direto com a
+ // construtora. Continua contando como paga, mas a unidade fica livre para venda nova.
+ const distratoConstrutora = async (v: any, desfazer = false) => {
+   const ok = await confirm(desfazer
+     ? { title: 'Desfazer o distrato na construtora?', message: 'A unidade volta a ficar ocupada por esta venda. Fica registrado no histórico.', confirmText: 'Desfazer distrato' }
+     : { title: `Distrato na construtora: ${v.clienteNome || v.cliente || 'cliente'}`, message: 'Use quando o cliente desistiu direto com a construtora depois da venda. A venda continua como está nos relatórios e na comissão, e a unidade fica livre para uma venda nova. Fica registrado no histórico.', confirmText: 'Registrar distrato' });
+   if (!ok) return;
+   try {
+     await Api.vendaDistratoConstrutora(v.id, { desfazer });
+     toast.success(desfazer ? 'Distrato desfeito.' : 'Distrato registrado. A unidade está livre para venda nova.');
+     setSelected(null);
+     reload();
+   } catch (err: any) {
+     toast.error('Erro: ' + (err?.message || 'falha'));
+   }
+ };
+
  // ── Lead vinculado: origem vem do banco (corretor não escolhe; pode contestar) ──
  const { data: leadsDisponiveis } = useApi<any[]>(() => Api.leads());
  const [leadBusca, setLeadBusca] = useState('');
@@ -2213,6 +2230,7 @@ export default function Vendas() {
  </td>
  <td>
  <div><span className={`badge badge--${k}`}>{lbl}</span></div>
+ {v.distratoConstrutoraEm && <div className="text-xs" style={{ marginTop: 3, color: 'var(--color-warning-fg, #b45309)', fontWeight: 600 }}>Distrato na construtora</div>}
  {v.origemLead && (
  <div className="text-xs text-secondary" style={{ marginTop: 3, maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={rotuloOrigemVenda(v.origemLead, v.origemComissao) || ''}>
  {rotuloOrigemVenda(v.origemLead, v.origemComissao) || '—'}
@@ -2248,6 +2266,11 @@ export default function Vendas() {
  <button className="btn btn--secondary" onClick={() => setEditNeg(sel)}>Editar negociação</button>
  )}
  {podeCancelar && sel.status !== 'CANCELADO' && (
+ sel.distratoConstrutoraEm
+   ? <button className="btn btn--ghost" onClick={() => distratoConstrutora(sel, true)}>Desfazer distrato</button>
+   : <button className="btn btn--ghost" onClick={() => distratoConstrutora(sel)} title="O cliente desistiu direto com a construtora: a venda continua nos relatórios e a unidade fica livre">Distrato na construtora</button>
+ )}
+ {podeCancelar && sel.status !== 'CANCELADO' && (
  <button className="btn btn--ghost" style={{ color: 'var(--color-danger, #e5484d)' }} onClick={() => cancelarVenda(sel)}>Cancelar venda</button>
  )}
  {podeCancelar && sel.status === 'CANCELADO' && (
@@ -2257,6 +2280,11 @@ export default function Vendas() {
  </>
  }
  >
+ {sel.distratoConstrutoraEm && (
+ <div className="text-sm" style={{ padding: '10px 14px', marginBottom: 12, borderRadius: 10, background: 'var(--bg-card-hover)', borderLeft: '3px solid var(--color-warning-fg, #b45309)' }}>
+ <strong>Distrato na construtora</strong> em {new Date(sel.distratoConstrutoraEm).toLocaleDateString('pt-BR')}. A venda continua nos relatórios e a unidade {sel.unidade || ''} está livre para venda nova.
+ </div>
+ )}
  <div style={{ padding: '12px 16px', background: 'var(--bg-card-hover)', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
  {/* Enquanto aguarda o Paulo, o status EFETIVO é "Aguardando aprovação do Paulo"
      (não "Aguardando envio"/"em confecção") — e o dropdown fica travado. */}
