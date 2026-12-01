@@ -482,7 +482,7 @@ function FilaModal({ fila, corretores, formularios, ehDisparo, onClose, onSaved,
             {/* Informativo (página que não lista por API, mas os forms entram pelo lead). */}
             {sincErros.filter((e) => e.tipo === 'automatico').length > 0 && (
               <div style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--color-info-border, rgba(14,124,155,0.4))', background: 'var(--color-info-bg, rgba(14,124,155,0.1))', fontSize: 12 }}>
-                <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--color-info-fg, #0E7C9B)' }}>ℹ Formulários que chegam pelos leads:</div>
+                <div style={{ fontWeight: 700, marginBottom: 4, color: 'var(--color-info-fg, #0E7C9B)' }}>ℹ Página sem a lista de formulários:</div>
                 {sincErros.filter((e) => e.tipo === 'automatico').map((e, i) => (
                   <div key={i} style={{ lineHeight: 1.45 }}><strong>{e.bm}</strong> — {e.motivo}</div>
                 ))}
