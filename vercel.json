@@ -5,6 +5,17 @@
       "destination": "https://pons-api.vai-sistema.com/api/:path*"
     },
     {
+      "source": "/imovel/:token",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Googlebot|bingbot|SkypeUriPreview|Applebot|Pinterest|redditbot|Embedly|vkShare|W3C_Validator).*"
+        }
+      ],
+      "destination": "https://pons-api.vai-sistema.com/api/imoveis-prontos/publico/:token/previa"
+    },
+    {
       "source": "/privacidade",
       "destination": "/privacidade/index.html"
     },
@@ -25,13 +36,19 @@
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     },
     {
       "source": "/((?!assets/|api/).*)",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
       ]
     }
   ],
