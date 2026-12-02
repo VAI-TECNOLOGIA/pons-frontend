@@ -76,6 +76,8 @@
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap; /* muitos botões quebram linha em vez de passar por cima (Gláucia 01/12) */
   padding: 16px 24px;
   border-top: 1px solid var(--border-light);
   background: var(--bg-card);

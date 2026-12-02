@@ -116,8 +116,10 @@ const ORIGEM_INDIVIDUAL = 'Campanha Individual';
 // Gláucia 12/11: Orgânico (redes sociais, sem desconto) e Indicação (% de quem indicou sai depois da nota).
 const ORIGEM_ORGANICO = 'Orgânico';
 const ORIGEM_INDICACAO = 'Indicação';
-const ROTULOS_ORIGEM = [ORIGEM_TRAFEGO, ORIGEM_BASE, ORIGEM_NETWORK, ORIGEM_INDIVIDUAL, ORIGEM_ORGANICO, ORIGEM_INDICACAO];
-const COMISSAO_DO_ROTULO: Record<string, 'LEAD' | 'BASE' | 'ORGANICA'> = { [ORIGEM_TRAFEGO]: 'LEAD', [ORIGEM_BASE]: 'BASE', [ORIGEM_NETWORK]: 'ORGANICA', [ORIGEM_INDIVIDUAL]: 'ORGANICA', [ORIGEM_ORGANICO]: 'ORGANICA', [ORIGEM_INDICACAO]: 'ORGANICA' };
+// Gláucia 01/12: Compra Individual, sem desconto de campanha.
+const ORIGEM_COMPRA_INDIVIDUAL = 'Compra Individual';
+const ROTULOS_ORIGEM = [ORIGEM_TRAFEGO, ORIGEM_BASE, ORIGEM_NETWORK, ORIGEM_INDIVIDUAL, ORIGEM_ORGANICO, ORIGEM_INDICACAO, ORIGEM_COMPRA_INDIVIDUAL];
+const COMISSAO_DO_ROTULO: Record<string, 'LEAD' | 'BASE' | 'ORGANICA'> = { [ORIGEM_TRAFEGO]: 'LEAD', [ORIGEM_BASE]: 'BASE', [ORIGEM_NETWORK]: 'ORGANICA', [ORIGEM_INDIVIDUAL]: 'ORGANICA', [ORIGEM_ORGANICO]: 'ORGANICA', [ORIGEM_INDICACAO]: 'ORGANICA', [ORIGEM_COMPRA_INDIVIDUAL]: 'ORGANICA' };
 const ORIGEM_ANTIGA: Record<string, string> = {
  'tráfego pago': ORIGEM_TRAFEGO, 'gestor de tráfego da imobiliária (vinícius)': ORIGEM_TRAFEGO,
  'lead lázaro': ORIGEM_BASE, 'base da imobiliária': ORIGEM_BASE,
@@ -147,6 +149,7 @@ const ORIGENS_MANUAIS: { rotulo: string; comissao: 'LEAD' | 'BASE' | 'ORGANICA' 
  { rotulo: ORIGEM_INDIVIDUAL, comissao: 'ORGANICA' },
  { rotulo: ORIGEM_ORGANICO, comissao: 'ORGANICA' },
  { rotulo: ORIGEM_INDICACAO, comissao: 'ORGANICA' },
+ { rotulo: ORIGEM_COMPRA_INDIVIDUAL, comissao: 'ORGANICA' },
 ];
 
 // Documentos exigidos — padrão imobiliária, por tipo de comprador e estado civil.
@@ -600,6 +603,7 @@ export function EditarNegociacaoModal({ venda, onClose, onSaved }: { venda: any;
                 <option value={ORIGEM_BASE}>{ORIGEM_BASE} (3% corretor e 1% imobiliária)</option>
                 <option value={ORIGEM_NETWORK}>Network, sem desconto de campanha</option>
                 <option value={ORIGEM_INDIVIDUAL}>Campanha Individual, sem desconto de campanha</option>
+                <option value={ORIGEM_COMPRA_INDIVIDUAL}>Compra Individual, sem desconto de campanha</option>
                 <option value={ORIGEM_ORGANICO}>Orgânico (redes sociais), sem desconto</option>
                 <option value={ORIGEM_INDICACAO}>Indicação, com a % de quem indicou</option>
               </select>
@@ -2255,7 +2259,7 @@ export default function Vendas() {
  subtitle={`Venda #${String(sel.id).padStart(5, '0')} · ${(typeof sel.empreendimento === 'string' ? sel.empreendimento : sel.empreendimento?.nome) || ''} · ${sel.unidade || ''} · ${sel.corretorTitular?.user?.name || sel.corretor?.nome || sel.corretor || ''}`}
  footer={
  <>
- <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', minWidth: 0 }}>
+ <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', flexShrink: 0 }}>
  <strong style={{ fontSize: 18, color: 'var(--color-success, #4C9A2A)' }}>{formatCurrencyExact(sel.valorVenda ?? sel.valor)}</strong>
  <span className="text-xs text-secondary">Comissão estimada: <strong>{formatCurrencyExact(sel.comissao ?? ((sel.valorVenda ?? sel.valor ?? 0) * (sel.percentualComissao ?? 6)) / 100)}</strong></span>
  </div>
