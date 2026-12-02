@@ -942,6 +942,7 @@ const SALAS_GPI: { valor: string; rotulo: string }[] = [
   { valor: '2ª Avenida', rotulo: '2ª Avenida' }, { valor: '3202', rotulo: '3202 Mista' }, { valor: '3203', rotulo: '3203 Delas' },
   { valor: 'Itajaí Seixas', rotulo: 'Itajaí Seixas' }, { valor: 'Itajaí Embraed', rotulo: 'Itajaí Embraed' },
   { valor: 'Capão da Canoa', rotulo: 'Capão da Canoa' }, { valor: 'Tramandaí', rotulo: 'Tramandaí' },
+  { valor: 'GPI Digital', rotulo: 'GPI Digital' },
 ];
 const ehSalaOficial = (v: string) => SALAS_GPI.some((s) => s.valor === v);
 // Sala da venda para o filtro: "Sala 3203" e "3203" são a mesma sala.
