@@ -92,6 +92,7 @@ const PainelExecutivo = lazyRetry(() => import('./pages/PainelExecutivo'));
 const ImportarLeads   = lazyRetry(() => import('./pages/ImportarLeads'));
 const CamposCustom    = lazyRetry(() => import('./pages/CamposCustom'));
 const LPPublica       = lazyRetry(() => import('./pages/LPPublica'));
+const ImovelPublico   = lazyRetry(() => import('./pages/ImovelPublico'));
 const Transferencias  = lazyRetry(() => import('./pages/Transferencias'));
 const Auditoria       = lazyRetry(() => import('./pages/Auditoria'));
 const Bolsoes         = lazyRetry(() => import('./pages/Bolsoes'));
@@ -147,6 +148,7 @@ export default function App() {
         <Route path="/treinamentos" element={<Treinamentos />} />
         <Route path="/painel-tv" element={<PainelTV />} />
         <Route path="/lp/:slug" element={<LPPublica />} />
+        <Route path="/imovel/:token" element={<ImovelPublico />} />
         <Route path="/atualizacao-cadastral" element={<CadastroColaborador />} />
         <Route path="/cadastro-grupo-pons" element={<CadastroColaborador />} />
         <Route path="/privacidade" element={<Privacidade />} />

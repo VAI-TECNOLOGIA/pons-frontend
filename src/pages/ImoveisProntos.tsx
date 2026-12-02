@@ -16,6 +16,7 @@ import { formatCurrency } from '../lib/format';
 import './imoveis-prontos.css';
 
 type Foto = { id: number; url: string; ordem: number };
+type Documento = { id: number; nome: string; url: string; createdAt: string };
 type Imovel = {
   id: number;
   agenciadorId: number;
@@ -37,6 +38,12 @@ type Imovel = {
   estudaProposta: boolean;
   descricao: string | null;
   status: string;
+  box: string | null;
+  endereco: string | null;
+  notasInternas: string | null;
+  proprietarioNome?: string | null;
+  proprietarioTelefone?: string | null;
+  documentos?: Documento[];
   createdAt: string;
   agenciador: { id: number; name: string; phone: string | null; avatarUrl: string | null };
   fotos: Foto[];
@@ -292,6 +299,24 @@ function DetalheModal({ imovel: i, onClose, onEditar, onMudou }: {
   const foto = i.fotos[fotoAtual] || i.fotos[0];
   const wa = linkWhatsApp(i.agenciador?.phone, `Olá, ${i.agenciador?.name?.split(' ')[0] || ''}! Vi no sistema o imóvel "${i.titulo}". Ele ainda está disponível?`);
   const lazer = (i.lazer || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const waProprietario = linkWhatsApp(i.proprietarioTelefone || null, `Olá, ${i.proprietarioNome?.split(' ')[0] || ''}! Sobre o imóvel "${i.titulo}".`);
+
+  // Link do cliente (Gutiérri 01/12): só dados públicos; o contato é quem envia.
+  const enviarCliente = async () => {
+    setBusy(true);
+    try {
+      const { caminho } = await Api.imovelProntoLink(i.id);
+      const url = `${window.location.origin}${caminho}`;
+      const texto = `${i.titulo}\n${url}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: i.titulo, text: i.titulo, url }); return; } catch (e: any) { if (e?.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(url); toast.success('Link copiado. Abrindo o WhatsApp...'); } catch { /* segue para o WhatsApp */ }
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    } catch {
+      toast.error('Não foi possível gerar o link. Tente de novo.');
+    } finally { setBusy(false); }
+  };
 
   const mudarStatus = async (status: string) => {
     setBusy(true);
@@ -348,6 +373,8 @@ function DetalheModal({ imovel: i, onClose, onEditar, onMudou }: {
           <dl className="ip-det__lista">
             {i.condominio && <><dt>Prédio / condomínio</dt><dd>{i.condominio}{i.unidade ? ` · unidade ${i.unidade}` : ''}</dd></>}
             {!i.condominio && i.unidade && <><dt>Unidade</dt><dd>{i.unidade}</dd></>}
+            {i.box && <><dt>Box</dt><dd>{i.box}</dd></>}
+            {i.endereco && <><dt>Endereço</dt><dd>{i.endereco}</dd></>}
             <dt>Localização</dt><dd>{local(i)}{i.referencia ? ` · ${i.referencia}` : ''}</dd>
             {i.dormitorios != null && <><dt>Dormitórios</dt><dd>{i.dormitorios}{i.suites ? ` (${i.suites} suíte${i.suites > 1 ? 's' : ''})` : ''}</dd></>}
             {i.vagas != null && <><dt>Vagas</dt><dd>{i.vagas}{i.vagas > 0 && i.vagaCoberta ? ' coberta' + (i.vagas > 1 ? 's' : '') : ''}</dd></>}
@@ -368,6 +395,30 @@ function DetalheModal({ imovel: i, onClose, onEditar, onMudou }: {
               <p className="ip-det__descricao">{i.descricao}</p>
             </div>
           )}
+
+          {(i.notasInternas || i.proprietarioNome || i.proprietarioTelefone || (i.documentos && i.documentos.length > 0)) && (
+            <div className="ip-det__interno">
+              <div className="ip-det__rotulo">Só para a imobiliária · não vai no link do cliente</div>
+              {i.notasInternas && <p className="ip-det__descricao">{i.notasInternas}</p>}
+              {(i.proprietarioNome || i.proprietarioTelefone) && (
+                <div className="ip-det__prop">
+                  <span>Proprietário: <strong>{i.proprietarioNome || '—'}</strong>{i.proprietarioTelefone ? ` · ${i.proprietarioTelefone}` : ''}</span>
+                  {waProprietario && <a className="btn btn--ghost btn--sm" href={waProprietario} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" size={13} /> WhatsApp</a>}
+                </div>
+              )}
+              {i.documentos && i.documentos.length > 0 && (
+                <ul className="ip-docs">
+                  {i.documentos.map((d) => (
+                    <li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer"><Icon name="paperclip" size={13} /> {d.nome}</a></li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <button className="btn btn--primary ip-det__enviar" onClick={enviarCliente} disabled={busy}>
+            <Icon name="whatsapp" size={15} /> Enviar para o cliente
+          </button>
 
           <div className="ip-det__agenciador">
             <div>
@@ -432,7 +483,17 @@ function FormModal({ imovel, onClose, onSalvo }: {
     estudaProposta: imovel?.estudaProposta || false,
     descricao: imovel?.descricao || '',
     status: imovel?.status || 'DISPONIVEL',
+    box: imovel?.box || '',
+    endereco: imovel?.endereco || '',
+    notasInternas: imovel?.notasInternas || '',
+    proprietarioNome: imovel?.proprietarioNome || '',
+    proprietarioTelefone: imovel?.proprietarioTelefone || '',
   }));
+  const ordemInicial = useMemo(() => (imovel?.fotos || []).map((f) => f.id).join(','), [imovel]);
+  const [docsAtuais, setDocsAtuais] = useState<Documento[]>(imovel?.documentos || []);
+  const [docsNovos, setDocsNovos] = useState<File[]>([]);
+  const inputDocs = useRef<HTMLInputElement>(null);
+  const [arrastando, setArrastando] = useState<number | null>(null);
   const lazerInicial = useMemo(() => (imovel?.lazer || '').split(',').map((s) => s.trim()).filter(Boolean), [imovel]);
   const [lazer, setLazer] = useState<string[]>(lazerInicial.filter((l) => LAZER_OPCOES.includes(l)));
   const [lazerOutros, setLazerOutros] = useState(lazerInicial.filter((l) => !LAZER_OPCOES.includes(l)).join(', '));
@@ -463,12 +524,24 @@ function FormModal({ imovel, onClose, onSalvo }: {
     } catch { toast.error('Não foi possível remover a foto.'); }
   };
 
-  const tornarCapa = async (f: Foto) => {
+  // Ordem das fotos: arrastar (computador) ou setas (celular). Salva junto com o imóvel.
+  const tornarCapa = (f: Foto) => setFotosAtuais((l) => [f, ...l.filter((x) => x.id !== f.id)]);
+  const mover = (de: number, para: number) => setFotosAtuais((l) => {
+    if (para < 0 || para >= l.length || de === para) return l;
+    const n = [...l];
+    const [x] = n.splice(de, 1);
+    n.splice(para, 0, x);
+    return n;
+  });
+
+  const removerDoc = async (d: Documento) => {
     if (!imovel) return;
+    const ok = await confirm({ title: 'Remover documento', message: `Remover "${d.nome}"?`, confirmText: 'Remover', tone: 'danger' });
+    if (!ok) return;
     try {
-      await Api.imovelProntoFotoCapa(imovel.id, f.id);
-      setFotosAtuais((l) => [f, ...l.filter((x) => x.id !== f.id)]);
-    } catch { toast.error('Não foi possível trocar a capa.'); }
+      await Api.imovelProntoDocDelete(imovel.id, d.id);
+      setDocsAtuais((l) => l.filter((x) => x.id !== d.id));
+    } catch { toast.error('Não foi possível remover o documento.'); }
   };
 
   const salvar = async (e: React.FormEvent) => {
@@ -481,14 +554,28 @@ function FormModal({ imovel, onClose, onSalvo }: {
       let salvo: Imovel = editando
         ? await Api.imovelProntoUpdate(imovel!.id, payload)
         : await Api.imovelProntoCreate(payload);
+      let recarregar = false;
+      if (editando && fotosAtuais.length > 1 && fotosAtuais.map((f) => f.id).join(',') !== ordemInicial) {
+        try { await Api.imovelProntoFotoOrdem(salvo.id, fotosAtuais.map((f) => f.id)); } catch { toast.error('O imóvel foi salvo, mas a ordem das fotos não. Tente de novo.'); }
+        recarregar = true;
+      }
       if (novas.length) {
         try {
           await Api.imovelProntoFotoUpload(salvo.id, novas);
         } catch (err: any) {
           toast.error(err?.message || 'O imóvel foi salvo, mas as fotos não subiram. Tente de novo em Editar.');
         }
-        salvo = await Api.imovelPronto(salvo.id);
+        recarregar = true;
       }
+      if (docsNovos.length) {
+        try {
+          await Api.imovelProntoDocUpload(salvo.id, docsNovos);
+        } catch (err: any) {
+          toast.error(err?.message || 'O imóvel foi salvo, mas os documentos não subiram. Tente de novo em Editar.');
+        }
+        recarregar = true;
+      }
+      if (recarregar) salvo = await Api.imovelPronto(salvo.id);
       toast.success(editando ? 'Imóvel atualizado.' : 'Imóvel cadastrado. A equipe foi avisada.');
       onSalvo(salvo);
     } catch (err: any) {
@@ -539,6 +626,14 @@ function FormModal({ imovel, onClose, onSalvo }: {
           <div className="field">
             <label className="field__label">Unidade</label>
             <input className="field__input" value={v.unidade} onChange={(e) => set('unidade', e.target.value)} placeholder="Ex.: 1206" maxLength={40} />
+          </div>
+          <div className="field">
+            <label className="field__label">Box</label>
+            <input className="field__input" value={v.box} onChange={(e) => set('box', e.target.value)} placeholder="Ex.: 12" maxLength={40} />
+          </div>
+          <div className="field">
+            <label className="field__label">Endereço</label>
+            <input className="field__input" value={v.endereco} onChange={(e) => set('endereco', e.target.value)} placeholder="Ex.: R. José Milton Lopes, 522" maxLength={200} />
           </div>
           <div className="field">
             <label className="field__label">Cidade *</label>
@@ -602,14 +697,29 @@ function FormModal({ imovel, onClose, onSalvo }: {
           </div>
           <div className="field field--span-2">
             <label className="field__label">Fotos ({fotosAtuais.length + novas.length} de {MAX_FOTOS}) · a primeira é a capa</label>
+            {fotosAtuais.length > 1 && <div className="field__hint" style={{ marginBottom: 8 }}>Arraste as fotos (ou use as setas) para mudar a ordem. A ordem vale ao salvar.</div>}
             <div className="ip-fotos">
               {fotosAtuais.map((f, idx) => (
-                <div key={f.id} className="ip-fotos__item">
-                  <img src={f.url} alt="" />
+                <div
+                  key={f.id}
+                  className={`ip-fotos__item${arrastando === idx ? ' ip-fotos__item--arrastando' : ''}`}
+                  draggable
+                  onDragStart={(e) => { setArrastando(idx); e.dataTransfer.effectAllowed = 'move'; }}
+                  onDragOver={(e) => { e.preventDefault(); if (arrastando !== null && arrastando !== idx) { mover(arrastando, idx); setArrastando(idx); } }}
+                  onDragEnd={() => setArrastando(null)}
+                  onDrop={(e) => { e.preventDefault(); setArrastando(null); }}
+                >
+                  <img src={f.url} alt="" draggable={false} />
                   {idx === 0 ? <span className="ip-fotos__capa">Capa</span> : (
                     <button type="button" className="ip-fotos__btn ip-fotos__btn--capa" onClick={() => tornarCapa(f)}>Usar como capa</button>
                   )}
                   <button type="button" className="ip-fotos__btn ip-fotos__btn--x" onClick={() => removerFotoAtual(f)} aria-label="Remover foto"><Icon name="x" size={12} /></button>
+                  {fotosAtuais.length > 1 && (
+                    <div className="ip-fotos__setas">
+                      <button type="button" className="ip-fotos__btn" disabled={idx === 0} onClick={() => mover(idx, idx - 1)} aria-label="Mover para antes">‹</button>
+                      <button type="button" className="ip-fotos__btn" disabled={idx === fotosAtuais.length - 1} onClick={() => mover(idx, idx + 1)} aria-label="Mover para depois">›</button>
+                    </div>
+                  )}
                 </div>
               ))}
               {previews.map((u, idx) => (
@@ -627,6 +737,44 @@ function FormModal({ imovel, onClose, onSalvo }: {
               )}
             </div>
             <input ref={inputFotos} type="file" accept="image/*" multiple hidden onChange={(e) => escolherFotos(e.target.files)} />
+          </div>
+
+          <div className="field field--span-2 ip-interno">
+            <div className="ip-interno__titulo">Só para a imobiliária</div>
+            <div className="field__hint">Nada desta parte vai no link do cliente. Proprietário e documentos aparecem só para você e a gestão.</div>
+          </div>
+          <div className="field field--span-2">
+            <label className="field__label">Notas internas</label>
+            <textarea className="field__textarea" rows={3} value={v.notasInternas} onChange={(e) => set('notasInternas', e.target.value)} placeholder="Chaves, horário de visita, condições combinadas com o proprietário..." maxLength={4000} />
+          </div>
+          <div className="field">
+            <label className="field__label">Nome do proprietário</label>
+            <input className="field__input" value={v.proprietarioNome} onChange={(e) => set('proprietarioNome', e.target.value)} maxLength={120} />
+          </div>
+          <div className="field">
+            <label className="field__label">Telefone do proprietário</label>
+            <input className="field__input" type="tel" inputMode="tel" value={v.proprietarioTelefone} onChange={(e) => set('proprietarioTelefone', e.target.value)} placeholder="(51) 99999-9999" maxLength={30} />
+          </div>
+          <div className="field field--span-2">
+            <label className="field__label">Documentos (escritura, matrícula...)</label>
+            <ul className="ip-docs">
+              {docsAtuais.map((d) => (
+                <li key={d.id}>
+                  <a href={d.url} target="_blank" rel="noopener noreferrer"><Icon name="paperclip" size={13} /> {d.nome}</a>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => removerDoc(d)} aria-label={`Remover ${d.nome}`}><Icon name="x" size={12} /></button>
+                </li>
+              ))}
+              {docsNovos.map((f, idx) => (
+                <li key={`${f.name}-${idx}`}>
+                  <span><Icon name="paperclip" size={13} /> {f.name} <em className="text-secondary">(sobe ao salvar)</em></span>
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDocsNovos((l) => l.filter((_, j) => j !== idx))} aria-label={`Tirar ${f.name}`}><Icon name="x" size={12} /></button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => inputDocs.current?.click()}>
+              <Icon name="plus" size={13} /> Anexar documento
+            </button>
+            <input ref={inputDocs} type="file" accept="application/pdf,image/*,.doc,.docx" multiple hidden onChange={(e) => { const fs = Array.from(e.target.files || []); setDocsNovos((l) => [...l, ...fs]); if (inputDocs.current) inputDocs.current.value = ''; }} />
           </div>
         </div>
       </form>

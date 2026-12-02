@@ -445,6 +445,29 @@ export const Api = {
     request<any>(`/imoveis-prontos/${id}/fotos/${fotoId}`, { method: 'DELETE' }),
   imovelProntoFotoCapa: (id: number, fotoId: number) =>
     request<any>(`/imoveis-prontos/${id}/fotos/${fotoId}/capa`, { method: 'POST' }),
+  imovelProntoFotoOrdem: (id: number, ids: number[]) =>
+    request<any>(`/imoveis-prontos/${id}/fotos/ordem`, { method: 'POST', body: { ids } }),
+  imovelProntoLink: (id: number) =>
+    request<{ token: string; caminho: string }>(`/imoveis-prontos/${id}/link`, { method: 'POST' }),
+  imovelProntoPublico: async (token: string, c: string) => {
+    const r = await fetch(`${BASE}/imoveis-prontos/publico/${encodeURIComponent(token)}${c ? `?c=${encodeURIComponent(c)}` : ''}`);
+    if (!r.ok) throw new Error('nao_encontrado');
+    return r.json();
+  },
+  imovelProntoDocDelete: (id: number, docId: number) =>
+    request<any>(`/imoveis-prontos/${id}/documentos/${docId}`, { method: 'DELETE' }),
+  imovelProntoDocUpload: async (id: number, files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append('files', f);
+    const r = await fetch(`${BASE}/imoveis-prontos/${id}/documentos`, {
+      method: 'POST',
+      headers: Auth.token ? { Authorization: `Bearer ${Auth.token}` } : undefined,
+      body: form,
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error === 'limite_documentos' ? 'Limite de 15 documentos por imóvel.' : 'Não foi possível enviar os documentos. Tente de novo.');
+    return j;
+  },
   imovelProntoFotoUpload: async (id: number, files: File[]) => {
     const form = new FormData();
     for (const f of files) form.append('files', f);
