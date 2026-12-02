@@ -1863,6 +1863,16 @@ export default function Vendas() {
  : `A soma dos pagamentos passa ${formatMoedaBR(Math.abs(recon.saldo))} do VGV. Reduza algum valor pra fechar.`);
  return;
  }
+ // Entrada nunca abaixo da comissão (Gláucia 02/12): a comissão sai da entrada.
+ if (step === 2 && pctPonsHerdado > 0) {
+ const vvNum = parseMoedaBR(valorVenda);
+ const etNum = parseMoedaBR(entradaTotal);
+ const minCom = vvNum * (pctPonsHerdado / 100);
+ if (vvNum > 0 && etNum < minCom - 0.005) {
+ toast.error(`Entrada ${formatMoedaBR(etNum)} (${((etNum / vvNum) * 100).toFixed(2)}%) é menor que a comissão de ${pctPonsHerdado}% = ${formatMoedaBR(minCom)}. A entrada tem que ser no mínimo o valor da comissão.`);
+ return;
+ }
+ }
  // Entrada abaixo do mínimo do empreendimento: NÃO avança (regra 21/07), EXCETO
  // quando a construtora autorizou — aí segue e a venda vai pra aprovação do Paulo
  // (Adm 29/09). Mínimo oficial = financeiro do empreendimento, igual ao backend.
@@ -3006,6 +3016,9 @@ export default function Vendas() {
  <div className="field">
  <label className="field__label">Entrada total</label>
  <input name="entradaTotal" className="field__input" inputMode="numeric" placeholder="R$ 156.000,00" value={entradaTotal} onChange={(e) => setEntradaTotal(maskMoedaBR(e.target.value))} onFocus={(e) => e.currentTarget.select()} />
+ {pctPonsHerdado > 0 && parseMoedaBR(valorVenda) > 0 && parseMoedaBR(entradaTotal) > 0 && parseMoedaBR(entradaTotal) < parseMoedaBR(valorVenda) * (pctPonsHerdado / 100) - 0.005 && (
+ <div className="field__hint" style={{ color: 'var(--color-danger-fg)', fontWeight: 600 }}>Entrada menor que a comissão de {pctPonsHerdado}% ({formatMoedaBR(parseMoedaBR(valorVenda) * (pctPonsHerdado / 100))}). A entrada tem que ser no mínimo o valor da comissão.</div>
+ )}
  {entradaMinimaOficial != null && (() => {
  const vv = parseMoedaBR(valorVenda), et = parseMoedaBR(entradaTotal);
  if (!vv || !et) return <div className="field__hint">Mínimo do empreendimento: {entradaMinimaOficial}% de entrada.</div>;
