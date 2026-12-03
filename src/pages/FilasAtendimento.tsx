@@ -347,6 +347,29 @@ function FilaModal({ fila, corretores, formularios, ehDisparo, onClose, onSaved,
       toast.success('Formulário renomeado.');
     } catch { toast.error('Não consegui renomear.'); }
   };
+  // Cadastra um formulário pelo ID antes do 1º lead (página de corretor que a Meta
+  // não deixa listar). Grava o nome por ID: o lead que chegar desse form entra com
+  // esse nome e cai na fila marcada (Vini 03/12).
+  const adicionarPorId = async () => {
+    const idTxt = window.prompt('ID do formulário (números, copie no Gerenciador de Anúncios ou na Central de Leads da página):', '');
+    if (idTxt == null) return;
+    const formId = idTxt.replace(/\D/g, '');
+    if (formId.length < 6) { toast.error('ID inválido. Cole só os números do ID do formulário.'); return; }
+    const existente = formulariosLista.find((f) => f.formId === formId);
+    if (existente) { setFormsSel((cur) => cur.includes(existente.nome) ? cur : [...cur, existente.nome]); toast.success(`Formulário "${existente.nome}" marcado.`); return; }
+    const nomeTxt = window.prompt('Nome do formulário (como aparece no Facebook):', buscaForm.trim());
+    if (nomeTxt == null) return;
+    const para = nomeTxt.trim();
+    if (!para) { toast.error('Dê um nome ao formulário.'); return; }
+    try {
+      await Api.renomearFormulario(formId, '', para);
+      setFormsPaginas((cur) => (cur.some((f) => f.nome === para) ? cur : [...cur, { nome: para, leads: 0, formId }]));
+      setFormsSel((cur) => (cur.includes(para) ? cur : [...cur, para]));
+      setBuscaForm('');
+      onFormulariosReload?.();
+      toast.success(`Formulário "${para}" cadastrado e marcado nesta fila.`);
+    } catch { toast.error('Não consegui cadastrar o formulário.'); }
+  };
   // Páginas que falharam no sync (token sem permissão / expirado / não conectada).
   // Mostradas pro gestor saber POR QUE um formulário não apareceu (pedido Bello 22/10).
   const [sincErros, setSincErros] = useState<{ bm: string; pagina: string; motivo: string; tipo?: string }[]>([]);
@@ -466,9 +489,12 @@ function FilaModal({ fila, corretores, formularios, ehDisparo, onClose, onSaved,
           <div className="field">
             <label className="field__label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span>Produtos (formulários do Facebook)</span>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={sincronizarPaginas} disabled={sincForms}>
-                {sincForms ? 'Sincronizando…' : '↻ Sincronizar páginas'}
-              </button>
+              <span style={{ display: 'inline-flex', gap: 6 }}>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={adicionarPorId} title="Ligar um formulário que ainda não recebeu lead, pelo ID dele">+ Pelo ID</button>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={sincronizarPaginas} disabled={sincForms}>
+                  {sincForms ? 'Sincronizando…' : '↻ Sincronizar páginas'}
+                </button>
+              </span>
             </label>
             {/* Avisos de verdade (token morto/errado) — precisam de ação. */}
             {sincErros.filter((e) => e.tipo !== 'automatico').length > 0 && (
