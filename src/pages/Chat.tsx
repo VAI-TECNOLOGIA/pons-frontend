@@ -163,6 +163,7 @@ type ConversationDetail = {
   lastInboundAt?: string | null;
   windowOpen?: boolean;
   assumido?: boolean;
+  observacaoCorretor?: string | null;
   _redistribution?: {
     count: number;
     previousCorretorName: string | null;
@@ -1450,6 +1451,7 @@ export default function Chat() {
                 <div className="ia-card ia-card--resumo" role="status"><span className="ia-card__tit"><IconeIA /> IA lendo a conversa…</span></div>
               )}
               <BannerRedistribuicao info={(conv as any)._redistribution} leadId={conv.id} />
+              <ObservacaoLead key={conv.id} leadId={conv.id} inicial={conv.observacaoCorretor || ''} />
               <div className="thread__messages" ref={messagesContainerRef}>
                 {/* Avisos do SISTEMA em sequência (só a gestão vê) viram um botão "N avisos". */}
                 {(() => {
@@ -2425,6 +2427,46 @@ function Janela24h({ conv }: { conv: any }) {
 // Banner amarelo mostrando que esta conversa foi recebida via redistribuição.
 // Aparece SÓ quando histórico veio junto (lead já tinha respondido) — caso
 // contrário o histórico foi descartado e não há por que sinalizar.
+// Observação do lead (a mesma do cartão do Funil e da Minha esteira): o que o
+// corretor escreve num lugar aparece no outro (Carol 04/12).
+function ObservacaoLead({ leadId, inicial }: { leadId: number; inicial: string }) {
+  const toast = useToast();
+  const [texto, setTexto] = useState(inicial);
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState(inicial);
+  const [salvando, setSalvando] = useState(false);
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      await Api.leadObservacao(leadId, rascunho.trim());
+      setTexto(rascunho.trim());
+      setEditando(false);
+      toast.success('Observação salva.');
+    } catch (err: any) {
+      toast.error(err?.message || 'Não consegui salvar a observação.');
+    } finally { setSalvando(false); }
+  };
+  const caixa: React.CSSProperties = { margin: '8px 12px 0', padding: '8px 12px', borderRadius: 10, border: '1px solid var(--border-light)', background: 'var(--bg-card, var(--bg-app))', fontSize: 13 };
+  if (editando) {
+    return (
+      <div style={caixa}>
+        <div style={{ fontWeight: 600, fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>Observação do lead</div>
+        <textarea className="field__input" rows={3} value={rascunho} onChange={(e) => setRascunho(e.target.value)} style={{ width: '100%', fontSize: 16, resize: 'vertical' }} autoFocus />
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 6 }}>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setRascunho(texto); setEditando(false); }} disabled={salvando}>Cancelar</button>
+          <button type="button" className="btn btn--primary btn--sm" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <button type="button" onClick={() => { setRascunho(texto); setEditando(true); }} title={texto ? 'Editar observação' : 'Escrever observação'}
+      style={{ ...caixa, display: 'block', width: 'calc(100% - 24px)', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: texto ? 'inherit' : 'var(--text-secondary)', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+      {texto ? <><span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Observação: </span>{texto}</> : '+ Observação do lead'}
+    </button>
+  );
+}
+
 function BannerRedistribuicao({ info, leadId }: { info: any; leadId?: number }) {
   // Aparece por 5s ao abrir a conversa e some sozinho (pedido 24/07 — poluía a tela).
   const [visivel, setVisivel] = useState(true);
