@@ -213,7 +213,7 @@ export default function Perfil() {
               <div className="field">
                 <label className="field__label">Início na empresa</label>
                 <input className="field__input" value={user.dataInicioEmpresa ? new Date(user.dataInicioEmpresa).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'Não informada'} disabled />
-                <div className="field__hint">Só o gestor da sua sala altera esta data</div>
+                <div className="field__hint">{user.corretor ? 'Só o gestor da sua sala altera esta data' : 'Só a diretoria altera esta data'}</div>
               </div>
               <div className="field">
                 <label className="field__label">CRECI</label>
