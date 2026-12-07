@@ -29,6 +29,7 @@ export interface User {
   initials?: string;
   phone?: string | null;
   dataNascimento?: string | null;
+  dataInicioEmpresa?: string | null;
   avatarUrl?: string | null;
   creci?: string | null;
   pix?: string | null; // chave PIX onde recebe comissão (a própria pessoa troca no Perfil)

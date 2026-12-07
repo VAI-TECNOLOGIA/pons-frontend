@@ -1998,6 +1998,7 @@ export default function Vendas() {
  clienteEstadoCivil: str('clienteEstadoCivil'),
  clienteEndereco: str('clienteEndereco'),
  clienteCnpj: str('clienteCnpj'),
+ observacoesVenda: str('observacoesVenda'),
  conjugeNome: str('conjugeNome'),
  conjugeCpf: str('conjugeCpf'),
  conjugeRg: str('conjugeRg'),
@@ -3437,6 +3438,14 @@ export default function Vendas() {
  </div>
  </div>
  )}
+
+ {/* Observações da venda (Gláucia 04/12): pedidos do cliente; saem no protocolo (PDF e WhatsApp). */}
+ <div className="card" style={{ padding: '12px 16px' }}>
+ <label className="uppercase-tag" htmlFor="observacoesVenda" style={{ display: 'block', marginBottom: 6 }}>Observações da venda</label>
+ <textarea id="observacoesVenda" name="observacoesVenda" className="field__input" maxLength={4000} style={{ width: '100%', minHeight: 72, resize: 'vertical', fontSize: 16 }}
+ placeholder="Pedidos e combinados com o cliente (ex.: troca de vaga, prazo de entrega das chaves, condição especial)" />
+ <div className="text-xs text-secondary" style={{ marginTop: 4 }}>Opcional. Aparece no protocolo da venda.</div>
+ </div>
 
  <div className="card" style={{ padding: '12px 16px', background: 'var(--bg-elevated)' }}>
  <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>

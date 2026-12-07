@@ -376,6 +376,7 @@ export const Api = {
   corretor: (id: number) => request<any>(`/corretores/${id}`),
   corretorCreate: (data: any) => request<any>('/corretores', { method: 'POST', body: data }),
   corretorUpdate: (id: number, data: any) => request<any>(`/corretores/${id}`, { method: 'PATCH', body: data }),
+  corretorDataInicio: (id: number, data: string) => request<any>(`/corretores/${id}/data-inicio`, { method: 'PATCH', body: { data } }),
   corretorDesativar: (id: number) => request<any>(`/corretores/${id}/desativar`, { method: 'POST' }),
   // Gestor troca a senha de corretor da(s) equipe(s) que comanda (backend escopa).
   corretorTrocarSenha: (id: number, password: string) =>

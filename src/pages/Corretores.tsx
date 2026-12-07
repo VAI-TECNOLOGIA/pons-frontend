@@ -251,6 +251,7 @@ export default function Corretores() {
  <th>Corretor</th>
  <th>Equipe</th>
  <th>CRECI</th>
+ <th title="% do corretor nas vendas novas e data de início na empresa">Comissão</th>
  <th className="numeric">Score (mês)</th>
  <th className="numeric">Leads</th>
  <th className="numeric">Vendas (mês)</th>
@@ -263,7 +264,7 @@ export default function Corretores() {
  <tbody>
  {filtered.length === 0 ? (
  <tr>
- <td colSpan={podeBloquearWa ? 10 : 9}>
+ <td colSpan={podeBloquearWa ? 11 : 10}>
  <EmptyState size="sm" icon="users" title="Nenhum corretor encontrado" description="Ajuste a busca ou os filtros." />
  </td>
  </tr>
@@ -293,6 +294,14 @@ export default function Corretores() {
  )}
  </td>
  <td className="text-xs">{c.creci || '—'}</td>
+ <td className="text-xs" style={{ whiteSpace: 'nowrap' }}>
+   {(() => { const r = pctComissaoCorretor(c); return (
+     <span style={{ cursor: 'pointer' }} onClick={() => setPainelId(c.id)} title={r.auto ? 'Automático por tempo de casa. Clique para ver ou alterar.' : 'Negociado no cadastro. Clique para ver ou alterar.'}>
+       <strong>{r.pct}%</strong>{r.auto ? ' (tempo de casa)' : ''}
+       <div className="text-secondary">desde {c.dataAdmissao ? new Date(c.dataAdmissao).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—'}</div>
+     </span>
+   ); })()}
+ </td>
  <td className="numeric">
    <button className="btn btn--ghost btn--sm" style={{ fontWeight: 700, color: (c.scoreMes || 0) > 0 ? 'var(--color-success)' : 'var(--color-info-fg)' }} onClick={() => setScoreDe(c)} title="Ver histórico de score deste corretor">
      {c.scoreMes ?? 0}
@@ -660,6 +669,16 @@ function Shell({ children, onNew }: { children: React.ReactNode; onNew?: () => v
  );
 }
 
+
+// % do corretor que vale nas vendas novas: o negociado no cadastro; sem ele, por tempo de
+// casa (1 ano ou mais = 55%, menos = 50%; sem data = 55%), igual ao motor do rateio.
+export function pctComissaoCorretor(c: any): { pct: number; auto: boolean } {
+  if (c?.percentualComissaoAtual != null && c.percentualComissaoAtual !== '') return { pct: Number(c.percentualComissaoAtual), auto: false };
+  if (!c?.dataAdmissao) return { pct: 55, auto: true };
+  const umAno = new Date(c.dataAdmissao); umAno.setFullYear(umAno.getFullYear() + 1);
+  return { pct: new Date() >= umAno ? 55 : 50, auto: true };
+}
+
 // Painel do corretor: cadastro (Data de Entrada + Rateio de comissão atual) +
 // tabela de vendas com o % TRAVADO de cada uma (snapshot do fechamento).
 function CorretorPainelDrawer({ id, onClose, onSaved }: { id: number; onClose: () => void; onSaved: () => void }) {
@@ -690,6 +709,8 @@ function CorretorPainelDrawer({ id, onClose, onSaved }: { id: number; onClose: (
   const fmt = (v: number) => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 2 });
   const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString('pt-BR') : '—');
   const dataInput = c?.dataAdmissao ? new Date(c.dataAdmissao).toISOString().slice(0, 10) : '';
+  const podeEditarTudo = ['CEO', 'DIRETOR_COMERCIAL'].includes(Auth.user?.role || '');
+  const pctAtual = c ? pctComissaoCorretor(c) : null;
 
   const salvar = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -702,6 +723,15 @@ function CorretorPainelDrawer({ id, onClose, onSaved }: { id: number; onClose: (
     payload.emiteNotaFiscal = fd.get('emiteNotaFiscal') === 'on';
     setSaving(true);
     try {
+      // Diretoria altera tudo; gestor da sala/equipe altera só a data de início.
+      if (!podeEditarTudo) {
+        if (!dt) { toast.error('Informe a data de início.'); return; }
+        await Api.corretorDataInicio(id, dt);
+        toast.success('Data de início atualizada');
+        reload();
+        onSaved();
+        return;
+      }
       await Api.corretorUpdate(id, payload);
       toast.success('Cadastro atualizado');
       reload();
@@ -739,18 +769,18 @@ function CorretorPainelDrawer({ id, onClose, onSaved }: { id: number; onClose: (
             <h4 style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>Cadastro</h4>
             <div className="form-grid">
               <div className="field">
-                <label className="field__label">Data de Entrada</label>
+                <label className="field__label">Início na empresa</label>
                 <CampoData name="dataAdmissao" className="field__input" defaultValue={dataInput} />
               </div>
               <div className="field">
                 <label className="field__label">Rateio de comissão atual (%)</label>
-                <input name="percentualComissaoAtual" type="number" step="0.01" min="0" max="100" className="field__input" defaultValue={c.percentualComissaoAtual ?? ''} placeholder="ex.: 55" />
-                <div className="field__hint">Negociação Pons × corretor. Vale nas vendas NOVAS — não altera as antigas.</div>
+                <input name="percentualComissaoAtual" type="number" step="0.01" min="0" max="100" className="field__input" defaultValue={c.percentualComissaoAtual ?? ''} placeholder={pctAtual ? `${pctAtual.pct} (automático)` : 'ex.: 55'} disabled={!podeEditarTudo} />
+                <div className="field__hint">{pctAtual?.auto ? `Vazio = automático por tempo de casa: hoje ${pctAtual.pct}% (55% com 1 ano ou mais, 50% antes). ` : ''}Vale nas vendas NOVAS, não altera as antigas.</div>
               </div>
               <div className="field">
                 <label className="field__label">Nota fiscal</label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, cursor: 'pointer', minHeight: 40 }}>
-                  <input type="checkbox" name="emiteNotaFiscal" defaultChecked={!!c.emiteNotaFiscal} style={{ width: 'auto' }} />
+                  <input type="checkbox" name="emiteNotaFiscal" defaultChecked={!!c.emiteNotaFiscal} style={{ width: 'auto' }} disabled={!podeEditarTudo} />
                   Emite a própria nota fiscal
                 </label>
                 <div className="field__hint">O próprio corretor também marca no Perfil. Vale nas vendas novas.</div>
