@@ -8,7 +8,7 @@ import { formatCurrency } from '../lib/format';
 import './imovel-publico.css';
 
 type Publico = {
-  tipo: string; titulo: string; condominio: string | null; cidade: string; bairro: string | null; referencia: string | null;
+  codigo?: string | null; tipo: string; titulo: string; condominio: string | null; cidade: string; bairro: string | null; referencia: string | null;
   dormitorios: number | null; suites: number | null; vagas: number | null; vagaCoberta: boolean; areaPrivativa: number | null;
   mobilia: string; lazer: string | null; valor: number | null; descricao: string | null; status: string;
   fotos: { url: string }[];
@@ -88,7 +88,7 @@ export default function ImovelPublico() {
         )}
 
         <section className="imp__info">
-          <div className="imp__tipo">{TIPOS[im.tipo] || 'Imóvel'}{local ? ` · ${local}` : ''}</div>
+          <div className="imp__tipo">{TIPOS[im.tipo] || 'Imóvel'}{local ? ` · ${local}` : ''}{im.codigo ? ` · Cód. ${im.codigo}` : ''}</div>
           <h1 className="imp__titulo">{im.titulo}</h1>
           {im.referencia && <div className="imp__ref">{im.referencia}</div>}
           <div className="imp__valor">

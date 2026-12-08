@@ -19,6 +19,7 @@ type Foto = { id: number; url: string; ordem: number };
 type Documento = { id: number; nome: string; url: string; createdAt: string };
 type Imovel = {
   id: number;
+  codigo?: string;
   agenciadorId: number;
   tipo: string;
   titulo: string;
@@ -148,7 +149,7 @@ export default function ImoveisProntos() {
               <Icon name="search" size={16} />
               <input
                 className="field__input"
-                placeholder="Buscar por prédio, bairro, referência..."
+                placeholder="Buscar por código, prédio, bairro, referência..."
                 value={filtro.q}
                 onChange={(e) => set('q', e.target.value)}
               />
@@ -268,7 +269,7 @@ function CardImovel({ imovel: i, onAbrir }: { imovel: Imovel; onAbrir: () => voi
         {i.fotos.length > 1 && <span className="ip-card__nfotos">{i.fotos.length} fotos</span>}
       </div>
       <div className="ip-card__corpo">
-        <div className="ip-card__tipo">{TIPOS[i.tipo] || i.tipo}</div>
+        <div className="ip-card__tipo">{TIPOS[i.tipo] || i.tipo}{i.codigo ? ` · ${i.codigo}` : ''}</div>
         <div className="ip-card__titulo">{i.titulo}</div>
         <div className="ip-card__local">{local(i)}{i.referencia ? ` · ${i.referencia}` : ''}</div>
         <div className="ip-card__numeros">
@@ -307,7 +308,7 @@ function DetalheModal({ imovel: i, onClose, onEditar, onMudou }: {
     try {
       const { caminho } = await Api.imovelProntoLink(i.id);
       const url = `${window.location.origin}${caminho}`;
-      const texto = `${i.titulo}\n${url}`;
+      const texto = `${i.codigo ? `${i.codigo} · ` : ''}${i.titulo}\n${url}`;
       if (navigator.share) {
         try { await navigator.share({ title: i.titulo, text: i.titulo, url }); return; } catch (e: any) { if (e?.name === 'AbortError') return; }
       }
@@ -344,7 +345,7 @@ function DetalheModal({ imovel: i, onClose, onEditar, onMudou }: {
   };
 
   return (
-    <Modal open onClose={onClose} title={i.titulo} subtitle={`${TIPOS[i.tipo] || i.tipo} · ${local(i)}`} size="lg">
+    <Modal open onClose={onClose} title={i.titulo} subtitle={`${i.codigo ? `${i.codigo} · ` : ''}${TIPOS[i.tipo] || i.tipo} · ${local(i)}`} size="lg">
       <div className="ip-det">
         <div className="ip-det__galeria">
           {foto ? (
