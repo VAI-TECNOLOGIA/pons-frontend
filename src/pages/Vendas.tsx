@@ -316,6 +316,9 @@ export function EditarNegociacaoModal({ venda, onClose, onSaved }: { venda: any;
   const pctTxt = (n: any) => (n != null && n !== '' && Number.isFinite(Number(n)) ? String(Number(n)).replace('.', ',') : '');
   const [pctComissao, setPctComissao] = useState(pctTxt(venda.percentualComissao));
   const [pctCorretor, setPctCorretor] = useState('');
+  // % que vale quando a venda não tem % digitada: o do tempo de casa (55 ou 50). Antes o campo
+  // vazio mostrava "50" de exemplo e parecia que a conta usava 50% (Gláucia 10/12, Kóra 1107).
+  const [pctCorretorPadrao, setPctCorretorPadrao] = useState('');
   const [pctOrig, setPctOrig] = useState<{ com: string; cor: string }>({ com: pctTxt(venda.percentualComissao), cor: '' });
   const [comissaoPaga, setComissaoPaga] = useState(false);
   // "Tem nota fiscal" (Márcio 29/10): mesma permissão e mesma trava das porcentagens.
@@ -347,6 +350,7 @@ export function EditarNegociacaoModal({ venda, onClose, onSaved }: { venda: any;
       if (vivo && v) {
         setPctComissao(pctTxt(v.percentualComissao));
         setPctCorretor(pctTxt(v.splitCorretorPct));
+        setPctCorretorPadrao(v.splitVariante === '50_50' ? '50' : '55');
         setPctOrig({ com: pctTxt(v.percentualComissao), cor: pctTxt(v.splitCorretorPct) });
         setComissaoPaga((v.beneficiarios || []).some((b: any) => (Number(b.valorPago) || 0) > 0));
         setTemNf(!!v.temNotaFiscal);
@@ -579,7 +583,7 @@ export function EditarNegociacaoModal({ venda, onClose, onSaved }: { venda: any;
               if (val > 0 && vv > 0) setPctComissao(String(Number(((val / vv) * 100).toFixed(6))).replace('.', ','));
             }} />)}
             {campo('Comissão recebida em quantas parcelas', <input type="number" min={1} className="field__input" placeholder={`Todas (${parcelas || 1})`} value={comParcelas} disabled={comissaoPaga} onChange={(e) => setComParcelas(e.target.value)} />)}
-            {campo('% do corretor (sobre a comissão)', <input className="field__input" inputMode="decimal" placeholder="50" value={pctCorretor} disabled={comissaoPaga} onChange={(e) => setPctCorretor(e.target.value.replace(/[^\d,.]/g, ''))} />)}
+            {campo('% do corretor (sobre a comissão)', <input className="field__input" inputMode="decimal" placeholder={pctCorretorPadrao ? `${pctCorretorPadrao} (pelo tempo de casa)` : ''} value={pctCorretor} disabled={comissaoPaga} onChange={(e) => setPctCorretor(e.target.value.replace(/[^\d,.]/g, ''))} />)}
             <div className="field field--span-2">
               <label className="field__label">Nota fiscal</label>
               <select className="field__select" disabled={comissaoPaga} value={temNf ? nfPor : 'SEM'} onChange={(e) => {
