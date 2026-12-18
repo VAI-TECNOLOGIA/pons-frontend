@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { Auth } from './auth';
 
 // API base. Default = chama Railway DIRETO (sem passar por Vercel rewrite que
@@ -664,6 +665,15 @@ export const Api = {
     request<any>(`/vendas/${vendaId}/pagamentos/${pagamentoId}/nf-solicitada`, { method: 'PATCH', body: { solicitada } }),
   // Abre o PDF de solicitação de nota numa aba nova, para copiar e colar.
   vendaSolicitacaoNfAbrir: async (vendaId: number, pagamentoId: number) => {
+    // Celular (app ou navegador): PDF em blob abria em branco. Vai por link (Gláucia 18/12).
+    const celular = Capacitor.isNativePlatform() || window.matchMedia?.('(pointer: coarse)').matches;
+    if (celular) {
+      const r = await fetch(`${BASE}/vendas/${vendaId}/pagamentos/${pagamentoId}/solicitacao-nf?link=1`, { headers: { Authorization: `Bearer ${Auth.token || ''}` } });
+      if (!r.ok) throw new Error(`Falha ao gerar a solicitação de nota (HTTP ${r.status})`);
+      const { url } = await r.json();
+      window.open(url, '_blank');
+      return;
+    }
     const aba = window.open('', '_blank');
     const r = await fetch(`${BASE}/vendas/${vendaId}/pagamentos/${pagamentoId}/solicitacao-nf`, { headers: { Authorization: `Bearer ${Auth.token || ''}` } });
     if (!r.ok) { aba?.close(); throw new Error(`Falha ao gerar a solicitação de nota (HTTP ${r.status})`); }

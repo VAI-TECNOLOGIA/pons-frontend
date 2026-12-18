@@ -4106,7 +4106,8 @@ export function VendaParcelas({ vendaId, podeConfirmar, rateioCompleto, onAltero
  )}
  </div>
  </div>
- {podeConfirmar && (comissaoDa(p) > 0 || comManual[Number(p.numero)]) && (
+ {/* Editar aparece também na parcela zerada pela regra da construtora (Gláucia 18/12, 2701 em 18x). */}
+ {podeConfirmar && (
  <div style={{ marginTop: 4, paddingTop: 4, borderTop: '1px dashed var(--border-light)' }}>
  <div className="flex-between" style={{ alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
  <div className="text-xs text-secondary" style={{ minWidth: 0 }}>
