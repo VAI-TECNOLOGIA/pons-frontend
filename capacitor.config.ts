@@ -17,6 +17,19 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  ios: {
+    // Só os plugins que o iPhone usa. Ficam de fora local-notifications e
+    // capacitor-native-settings: a tela só os chama no Android, e o segundo abre
+    // telas de Ajustes por endereço privado (App-Prefs), motivo de reprovação na Apple.
+    includePlugins: [
+      '@capacitor/app',
+      '@capacitor/network',
+      '@capacitor/preferences',
+      '@capacitor/push-notifications',
+      '@capacitor/splash-screen',
+      '@capacitor/status-bar',
+    ],
+  },
   plugins: {
     SplashScreen: {
       launchShowDuration: 2000,
