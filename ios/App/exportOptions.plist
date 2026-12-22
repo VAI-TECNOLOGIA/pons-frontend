@@ -15,7 +15,7 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>br.com.grupopons.vai</key>
-		<string>GrupoPons AppStore</string>
+		<string>GrupoPons AppStore 2026-12</string>
 	</dict>
 	<key>uploadSymbols</key>
 	<true/>
