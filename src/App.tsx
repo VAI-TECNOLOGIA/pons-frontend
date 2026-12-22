@@ -20,15 +20,23 @@ import { ehErroDeVersaoAntiga, recarregarParaVersaoNova } from './lib/versaoAnti
 // dynamically imported module" / "'text/html' is not a valid JavaScript MIME
 // type". A correção certa é dar `location.reload()` pra pegar o novo asset map.
 function lazyRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
+  // O main.tsx segura o 'vite:preloadError' e o import volta VAZIO em vez de falhar;
+  // o React lia `.default` do vazio e mostrava tela de erro antes de recarregar
+  // (5 casos na semana de 16 a 22/12, todos no Safari/iPhone).
+  const carregar = async () => {
+    const m = await factory();
+    if (!m?.default) throw new Error('Failed to fetch dynamically imported module (vazio)');
+    return m;
+  };
   return lazy(async () => {
     try {
-      return await factory();
+      return await carregar();
     } catch (err: any) {
       if (ehErroDeVersaoAntiga(err)) {
         // Tenta uma vez de novo (rede instável), aí recarrega de fato
-        try { return await factory(); } catch {
+        try { return await carregar(); } catch {
           if (recarregarParaVersaoNova()) {
-            return new Promise(() => ({ default: (() => null) as any })); // never resolves
+            return new Promise<{ default: T }>(() => {}); // nunca resolve: a página está recarregando
           }
         }
       }

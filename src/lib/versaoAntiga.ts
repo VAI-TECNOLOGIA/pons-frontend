@@ -21,12 +21,16 @@ export function ehErroDeVersaoAntiga(err: unknown): boolean {
 
 // Recarrega a página para pegar a versão nova — no máximo 1 vez a cada 30 s
 // (se a versão nova também falhar, não entra em loop).
+// Recarga já pedida nesta página: quem perguntar de novo espera, não mostra erro.
+let recarregando = false;
 export function recarregarParaVersaoNova(): boolean {
+  if (recarregando) return true;
   const chave = 'pons.chunkReloadAt';
   let ultima = 0;
   try { ultima = Number(sessionStorage.getItem(chave) || '0'); } catch { /* sem storage */ }
   if (Date.now() - ultima < 30_000) return false;
   try { sessionStorage.setItem(chave, String(Date.now())); } catch { /* sem storage */ }
+  recarregando = true;
   window.location.reload();
   return true;
 }
