@@ -58,7 +58,9 @@ export default function Login() {
       } else {
         Api.me()
           .then((r) => navigate(landingFor(r.user), { replace: true }))
-          .catch(() => Auth.clear());
+          // Só apaga a sessão quando o servidor diz que ela acabou (401). Sem internet
+          // ou servidor fora, mantém: na próxima abertura a pessoa entra direto.
+          .catch((e) => { if (e instanceof ApiError && e.status === 401) Auth.clear(); });
       }
     }
     // Aquece o banco enquanto o usuário digita

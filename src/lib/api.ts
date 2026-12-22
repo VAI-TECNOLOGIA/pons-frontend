@@ -158,7 +158,8 @@ export function isSessaoExpirada(err: unknown): boolean {
 async function request<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, auth = true } = opts;
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (auth && Auth.token) headers.Authorization = `Bearer ${Auth.token}`;
+  const tokenUsado = auth ? Auth.token : null;
+  if (tokenUsado) headers.Authorization = `Bearer ${tokenUsado}`;
 
   let res: Response;
   try {
@@ -175,7 +176,7 @@ async function request<T = unknown>(path: string, opts: RequestOptions = {}): Pr
   // atual tem mais de 1 dia. Gravamos e seguimos — a pessoa nunca é deslogada
   // enquanto usa o app (antes: 7 dias fixos e cair no login toda semana).
   const renovado = res.headers.get('x-renew-token');
-  if (renovado && auth && Auth.user) {
+  if (renovado && tokenUsado && tokenUsado === Auth.token && Auth.user) {
     try { Auth.set(renovado, Auth.user); } catch { /* storage indisponível: fica o token atual */ }
   }
 
@@ -189,7 +190,9 @@ async function request<T = unknown>(path: string, opts: RequestOptions = {}): Pr
     // Sessão expirada em qualquer outra tela: desloga e manda pro login com aviso
     // claro — SEM deixar o erro genérico ("Falha ao liberar…") pipocar na tela.
     // Guard: várias chamadas podem estourar 401 juntas; só a 1ª redireciona.
-    encerrarSessaoExpirada();
+    // Resposta atrasada de um token já trocado (renovado ou login novo) não derruba
+    // a sessão atual.
+    if (!tokenUsado || tokenUsado === Auth.token) encerrarSessaoExpirada();
     // Erro marcado como sessão expirada — os catches das telas checam isso e
     // ignoram (não mostram "erro aleatório"); quem não checar, a navegação some.
     throw new ApiError('sessao_expirada', 401, { sessionExpired: true });
