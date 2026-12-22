@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isNativeApp, currentPlatform } from '../lib/platform';
+import { buscarVersao } from '../lib/versao';
 
 // Versão visível pra TODO MUNDO (rodapé do menu + tela de login).
 // Mostra a versão do APP INSTALADO (nativo: versionName (versionCode), ex. "Android
@@ -30,8 +31,7 @@ export function VersaoApp({ compact = false, className = '' }: { compact?: boole
       );
     }
     tasks.push(
-      fetch(`/versao.json?t=${Date.now()}`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
+      buscarVersao()
         .then((j) => { if (j?.versao) next.web = String(j.versao); })
         .catch(() => { /* offline: sem versão web */ }),
     );

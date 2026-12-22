@@ -116,7 +116,7 @@ export default function Login() {
           {error && <div className="login-card__error">{error}</div>}
 
           <label className="login-field">
-            <span className="login-field__label">Email</span>
+            <span className="login-field__label">E-mail</span>
             <input
               className="login-field__input"
               type="email"
@@ -363,7 +363,7 @@ function CriarContaModal({ onClose }: { onClose: () => void }) {
             <input className="login-field__input" type="text" required minLength={3} value={nome} onChange={(e) => setNome(e.target.value)} />
           </label>
           <label className="login-field">
-            <span className="login-field__label">Email</span>
+            <span className="login-field__label">E-mail</span>
             <input className="login-field__input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label className="login-field">

@@ -46,6 +46,11 @@
   transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
 }
 .trn-top__cta:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: 0 12px 32px rgba(82, 247, 254, 0.42); }
+/* Auditoria 22/12 (D-02): no celular o botão passava 5 px da borda da tela. */
+@media (max-width: 420px) {
+  .trn-top__logo { height: 64px; }
+  .trn-top__cta { letter-spacing: 0.1em; padding: 9px 12px; }
+}
 
 /* ---------- HERO ---------- */
 .trn-hero {

@@ -184,7 +184,9 @@ export default function Leads() {
  const { data: empreendimentos } = useApi<any[]>(() => Api.empreendimentos());
  const { data: corretores } = useApi<any[]>(() => Api.corretores());
  const { data: equipesFiltro } = useApi<any[]>(() => Api.equipes());
- const { data: filas } = useApi<any[]>(() => Api.roletas().catch(() => [] as any));
+ // Auditoria 22/12 (PONS-10): só quem gerencia filas pede a lista (o resto levava 403 a cada abertura).
+ const podeVerFilas = ['CEO', 'DIRETOR_COMERCIAL', 'MARKETING', 'GERENTE_EQUIPE', 'SOCIO_UNIDADE', 'GESTOR'].includes(Auth.user?.role || '');
+ const { data: filas } = useApi<any[]>(() => (podeVerFilas ? Api.roletas().catch(() => [] as any) : Promise.resolve([] as any[])));
  const { data: bases } = useApi<any[]>(() => Api.basesLead().catch(() => [] as any));
  const { data: bolsoesNomeados } = useApi<any[]>(() => Api.bolsoes().catch(() => [] as any));
  const { data: opcoes } = useApi<{ origens: string[]; campanhas: string[]; formularios?: string[] }>(() => Api.leadFiltrosOpcoes());

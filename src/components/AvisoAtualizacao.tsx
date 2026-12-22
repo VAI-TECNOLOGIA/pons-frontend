@@ -10,6 +10,7 @@ import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Auth } from '../lib/auth';
+import { buscarVersao } from '../lib/versao';
 
 interface Novidade { titulo: string; itens: string[] }
 interface VersaoInfo { versao: string; data?: string; novidades: Novidade[] }
@@ -56,9 +57,8 @@ export function AvisoAtualizacao() {
   const buscar = useCallback(async () => {
     if (document.visibilityState !== 'visible') return;
     try {
-      const r = await fetch(`/versao.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (r.ok) {
-        const nova: VersaoInfo = await r.json();
+      const nova: VersaoInfo | null = await buscarVersao();
+      if (nova) {
         if (nova?.versao) {
           setInfo(nova);
           if (versaoCarregada.current === null) versaoCarregada.current = nova.versao;
