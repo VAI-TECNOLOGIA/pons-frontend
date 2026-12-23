@@ -18,7 +18,7 @@ export type Alvo360 = { tipo: 'corretor' | 'lead'; id: number };
 const STATUS_VENDA: Record<string, string> = {
   PRE_ANALISE: 'Pré-análise', ANALISE_JURIDICA: 'Análise jurídica', CONTRATO_EM_CONFERENCIA: 'Conferência',
   EM_ASSINATURA: 'Em assinatura', ASSINADO: 'Assinado', ASSINADO_AGUARDANDO_PAGAMENTO: 'Assinado · aguardando pagamento',
-  AGUARDANDO_REPASSE: 'Aguardando repasse', INADIMPLENTE: 'Inadimplente', PAGO: 'Pago', CANCELADO: 'Cancelada',
+  AGUARDANDO_REPASSE: 'Aguardando repasse', AGUARDANDO_REPASSE_CORRETOR: 'Aguardando repasse para cadeia', INADIMPLENTE: 'Inadimplente', PAGO: 'Pago', CANCELADO: 'Cancelada',
 };
 const PAPEL_GESTOR_ORDEM = ['Gestor da sala', 'Líder da sala', 'Gestor direto', 'Sócio da filial', 'Informado no cadastro'];
 

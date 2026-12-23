@@ -36,7 +36,7 @@ export const STATUS_MAP: Record<string, [string, string]> = {
  INADIMPLENTE: ['cancelled', 'Inadimplente'], // legado
  PAGO: ['signed', 'Pago'],
  AGUARDANDO_REPASSE: ['analysis', 'Aguardando repasse de comissão da construtora'],
- AGUARDANDO_REPASSE_CORRETOR: ['analysis', 'Aguardando repasse para o corretor'],
+ AGUARDANDO_REPASSE_CORRETOR: ['analysis', 'Aguardando repasse para cadeia'],
  CONTRATO_QUITADO: ['signed', 'Contrato Quitado'],
  CANCELADO: ['cancelled', 'Cancelado'],
 };
