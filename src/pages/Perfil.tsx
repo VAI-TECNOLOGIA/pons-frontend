@@ -177,7 +177,7 @@ export default function Perfil() {
                   onChange={onFileChange}
                 />
                 <div className="perfil-foto__hint">
-                  PNG ou JPG até 2MB. Upload para Cloudflare R2 disponível em breve.
+                  PNG ou JPG até 2 MB.
                 </div>
               </div>
             </div>

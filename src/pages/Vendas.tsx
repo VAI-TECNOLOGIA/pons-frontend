@@ -1280,7 +1280,7 @@ export default function Vendas() {
  if (!s || s.internacional || s.cep.replace(/\D/g, '').length !== 8) return;
  const r = await buscaCEP(s.cep);
  if (!r) { toast.error('CEP não encontrado.'); return; }
- setSociosCompra((cur) => cur.map((x, j) => (j === i ? { ...x, logradouro: r.logradouro, bairro: r.bairro, cidade: r.cidade, uf: r.uf } : x)));
+ setSociosCompra((cur) => cur.map((x, j) => (j === i ? { ...x, logradouro: r.logradouro || x.logradouro, bairro: r.bairro || x.bairro, cidade: r.cidade, uf: r.uf } : x)));
  };
  const somaParticipacao = (Number(String(participacaoTitular).replace(',', '.')) || 0) + sociosCompra.reduce((a, s) => a + (Number(String(s.participacao).replace(',', '.')) || 0), 0);
 
@@ -1314,13 +1314,14 @@ export default function Vendas() {
  endPF.cidade && `${endPF.cidade}/${endPF.uf}`,
  endPF.cep && `CEP ${endPF.cep}`,
  ].filter(Boolean).join(' — ');
+ // CEP único de cidade (ex.: Itapema) volta sem rua e bairro: mantém o que a pessoa já digitou.
  const onBuscarCep = async () => {
  if (endPF.cep.replace(/\D/g, '').length !== 8) { toast.error('CEP incompleto.'); return; }
  setBuscandoCep(true);
  const r = await buscaCEP(endPF.cep);
  setBuscandoCep(false);
  if (!r) { toast.error('CEP não encontrado.'); return; }
- setEndPF((e) => ({ ...e, logradouro: r.logradouro, bairro: r.bairro, cidade: r.cidade, uf: r.uf }));
+ setEndPF((e) => ({ ...e, logradouro: r.logradouro || e.logradouro, bairro: r.bairro || e.bairro, cidade: r.cidade, uf: r.uf }));
  };
 
  // ── Validações de campo (plugam no :invalid do form → bloqueiam avançar) ──
@@ -1857,6 +1858,9 @@ export default function Vendas() {
    else { bad.reportValidity(); bad.focus(); toast.error(`Falta preencher: ${rotulo}.`); }
    return;
  }
+ // Os seletores com busca não têm aviso do navegador: sem isto a falta só aparecia no Salvar, três etapas depois.
+ if (step === 1 && !empSelId) { toast.error('Selecione o empreendimento.'); return; }
+ if (step === 1 && !isCorretor && !corretorTitularId) { toast.error('Selecione o corretor titular.'); return; }
  // Unidade já vendida por nós: não deixa avançar (a anterior tem que cair antes).
  if (step === 1 && unidadeOcupadaCod) { toast.error(`Esta unidade já tem uma venda ativa (${unidadeOcupadaCod}). Cancele a anterior para liberá-la.`); return; }
  // Reconciliação: na Negociação, os valores preenchidos têm que FECHAR EXATO com
@@ -2275,7 +2279,7 @@ export default function Vendas() {
  subtitle={`Venda #${String(sel.id).padStart(5, '0')} · ${(typeof sel.empreendimento === 'string' ? sel.empreendimento : sel.empreendimento?.nome) || ''} · ${sel.unidade || ''} · ${sel.corretorTitular?.user?.name || sel.corretor?.nome || sel.corretor || ''}`}
  footer={
  <>
- <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', flexShrink: 0 }}>
+ <div style={{ marginRight: 'auto', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', maxWidth: '100%' }}>
  <strong style={{ fontSize: 18, color: 'var(--color-success, #4C9A2A)' }}>{formatCurrencyExact(sel.valorVenda ?? sel.valor)}</strong>
  <span className="text-xs text-secondary">Comissão estimada: <strong>{formatCurrencyExact(sel.comissao ?? ((sel.valorVenda ?? sel.valor ?? 0) * (sel.percentualComissao ?? 6)) / 100)}</strong></span>
  </div>
@@ -3469,7 +3473,9 @@ export default function Vendas() {
  accept="image/*,application/pdf"
  style={{ display: 'none' }}
  onChange={(e) => {
- if (e.target.files?.length) setDocsAnexar((prev) => [...prev, ...Array.from(e.target.files!)]);
+ // Guarda a lista ANTES de limpar o campo: o React pode rodar a atualização depois, com o campo já vazio.
+ const novos = Array.from(e.target.files || []);
+ if (novos.length) setDocsAnexar((prev) => [...prev, ...novos]);
  if (anexoRef.current) anexoRef.current.value = '';
  }}
  />
@@ -3501,7 +3507,7 @@ export default function Vendas() {
  </div>
  )}
 
- <div className="flex" style={{ justifyContent: 'space-between', marginTop: 20, gap: 8 }}>
+ <div className="flex" style={{ justifyContent: 'space-between', marginTop: 20, gap: 8, flexWrap: 'wrap' }}>
  <div className="flex gap-2">
  <button type="button" className="btn btn--secondary" onClick={() => setOpenNew(false)}>Cancelar</button>
  <button type="button" className="btn btn--ghost" onClick={() => salvarRascunho(false)} title="Salva o que já preencheu — dá pra retomar depois">Salvar rascunho</button>

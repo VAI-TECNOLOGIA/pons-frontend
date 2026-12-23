@@ -73,8 +73,11 @@ export default function Equipes() {
  const nav = useNavigate();
 
  // ── Transferência de corretor entre equipes (gestores) ────────────────
+ // Mesmos papéis do backend (equipes.js): os demais só veem os cards, sem pedir o que não podem ver.
+ const podeGestores = ['CEO', 'DIRETOR_FINANCEIRO', 'GESTOR'].includes(Auth.user?.role as string);
+ const podeTransferir = podeGestores || Auth.user?.role === 'ASSESSORA_MARKETING';
  const { data: corretores } = useApi<any[]>(() => Api.corretores());
- const { data: transfs, reload: reloadTransfs } = useApi<any[]>(() => Api.equipeTransferencias());
+ const { data: transfs, reload: reloadTransfs } = useApi<any[]>(() => (podeTransferir ? Api.equipeTransferencias() : Promise.resolve([])), [podeTransferir]);
  const [transfCorretor, setTransfCorretor] = useState('');
  const [transfDestino, setTransfDestino] = useState('');
  const [transfBusy, setTransfBusy] = useState(false);
@@ -139,7 +142,7 @@ export default function Equipes() {
  // Candidatos a líder: corretores + gestores (sócias/gerentes sem registro de
  // corretor também podem liderar — o backend cria o vínculo na hora). A lista
  // de gestores é admin-only no backend; se vier 403, segue só com corretores.
- const { data: gestoresData } = useApi<any[]>(() => Api.gestoresEquipes().catch(() => []));
+ const { data: gestoresData } = useApi<any[]>(() => (podeGestores ? Api.gestoresEquipes().catch(() => []) : Promise.resolve([])), [podeGestores]);
  const candidatosBase = [
  ...(corretores || []).map((c: any) => ({ userId: c.userId, nome: c.nome, phone: c.phone, sub: c.equipe?.nome || 'sem equipe' })),
  ...(gestoresData || [])
